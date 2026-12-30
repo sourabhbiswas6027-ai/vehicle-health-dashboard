@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Vehicle Health">
+  <meta name="theme-color" content="#0b0f17">
+  <title>Vehicle Health Dashboard</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation (Desktop & iPad Landscape) -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28" fill="none">
+            <circle cx="18" cy="18" r="15" stroke="currentColor" stroke-width="2.5" opacity="0.35"/>
+            <path d="M8 23a12 12 0 1 1 20 0" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M18 19l6.5-6.5" stroke="#ff5a36" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="18" cy="19" r="2.6" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Vehicle Health</div>
+          <div class="brand-sub">Multi-Brand Dashboard</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="overview" type="button">
+          <span class="nav-icon" aria-hidden="true">◉</span>
+          <span>Live Overview</span>
+        </button>
+        <button class="nav-btn" data-view="vehicle" type="button">
+          <span class="nav-icon" aria-hidden="true">▣</span>
+          <span>Vehicle Profile</span>
+        </button>
+        <button class="nav-btn" data-view="charts" type="button">
+          <span class="nav-icon" aria-hidden="true">∿</span>
+          <span>Live Graphs</span>
+        </button>
+        <button class="nav-btn" data-view="health" type="button">
+          <span class="nav-icon" aria-hidden="true">♥</span>
+          <span>Vehicle Health</span>
+          <span class="nav-badge hidden" id="nav-health-badge">!</span>
+        </button>
+        <button class="nav-btn" data-view="session" type="button">
+          <span class="nav-icon" aria-hidden="true">◷</span>
+          <span>Session Stats</span>
+        </button>
+        <button class="nav-btn" data-view="insights" type="button">
+          <span class="nav-icon" aria-hidden="true">✦</span>
+          <span>AI Insights</span>
+        </button>
+        <button class="nav-btn" data-view="controls" type="button">
+          <span class="nav-icon" aria-hidden="true">⚙</span>
+          <span>Source &amp; Controls</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-meta">
+          <span class="dot-readonly" aria-hidden="true"></span>
+          <span>Read-only · In-memory only</span>
+        </div>
+        <button class="btn-theme" id="theme-toggle-sidebar" type="button" aria-label="Toggle light or dark theme">
+          <span class="theme-icon" aria-hidden="true">☀</span>
+          <span class="theme-label">Light Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <!-- Top Status Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="view-heading">
+            <h1 id="page-title">Vehicle Health Dashboard</h1>
+            <p class="subtitle" id="page-subtitle">No vehicle connected</p>
+          </div>
+        </div>
+
+        <div class="topbar-status">
+          <span class="pill pill-vehicle" id="vehicle-pill">No vehicle connected</span>
+          <span class="pill pill-source" id="source-pill">STANDBY</span>
+          <span class="pill pill-conn" id="conn-pill">
+            <span class="conn-dot" aria-hidden="true"></span>
+            <span id="conn-label">Stopped</span>
+          </span>
+          <span class="meta-chip" id="freshness-chip" title="Time since last received reading">Age: —</span>
+          <span class="meta-chip timestamp-chip" id="updated-chip" title="Last updated timestamp">Updated: —</span>
+          <button class="icon-btn mobile-theme-btn" id="theme-toggle-top" type="button" aria-label="Toggle theme">
+            <span aria-hidden="true">☀</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Status Banner -->
+      <div class="status-banner banner-stopped" id="status-banner" role="status" aria-live="polite">
+        <span class="banner-text" id="banner-text">
+          No vehicle connected — choose a simulated vehicle profile to evaluate the dashboard or attach an authorized read-only provider.
+        </span>
+        <div class="banner-actions">
+          <button class="btn btn-sm btn-primary" id="quick-start-btn" type="button">Start Simulation</button>
+          <button class="btn btn-sm btn-danger-outline" id="quick-stop-btn" type="button">Disconnect</button>
+          <button class="btn btn-sm btn-secondary" id="quick-reset-btn" type="button">Reset</button>
+        </div>
+      </div>
+
+      <!-- Content Views -->
+      <main class="content" id="content">
+        <!-- ==================== OVERVIEW VIEW ==================== -->
+        <section class="view active" id="view-overview" data-view-panel="overview">
+          <!-- Primary Gauge Cluster -->
+          <div class="cluster-grid">
+            <article class="card gauge-card">
+              <div class="gauge-header">
+                <span class="gauge-title">Vehicle Speed</span>
+                <span class="sensor-state-tag unavailable" id="speed-state-tag">Not available</span>
+              </div>
+              <div class="gauge-svg-wrap">
+                <svg class="gauge-svg" viewBox="0 0 260 190" role="img" aria-label="Animated speedometer gauge">
+                  <defs>
+                    <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#22d3ee"/>
+                      <stop offset="55%" stop-color="#38bdf8"/>
+                      <stop offset="100%" stop-color="#f97316"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="gauge-track" d="M 43 152 A 96 96 0 1 1 217 152"/>
+                  <path class="gauge-progress" id="speed-arc" stroke="url(#speedGrad)" d="M 43 152 A 96 96 0 1 1 217 152"/>
+                  <g id="speed-ticks"></g>
+                  <g class="gauge-needle-group" id="speed-needle">
+                    <line x1="130" y1="112" x2="130" y2="34" class="gauge-needle"/>
+                    <circle cx="130" cy="112" r="7" class="gauge-hub"/>
+                  </g>
+                  <text x="130" y="148" class="gauge-value" id="speed-value">—</text>
+                  <text x="130" y="170" class="gauge-unit">km/h</text>
+                </svg>
+              </div>
+              <div class="gauge-footer">
+                <span>Max: <strong id="speed-max-mini">—</strong></span>
+                <span>Avg: <strong id="speed-avg-mini">—</strong></span>
+              </div>
+            </article>
+
+            <article class="card gauge-card">
+              <div class="gauge-header">
+                <span class="gauge-title">Engine RPM</span>
+                <span class="sensor-state-tag unavailable" id="rpm-state-tag">Not available</span>
+              </div>
+              <div class="gauge-svg-wrap">
+                <svg class="gauge-svg" viewBox="0 0 260 190" role="img" aria-label="Animated engine RPM tachometer">
+                  <defs>
+                    <linearGradient id="rpmGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                      <stop offset="0%" stop-color="#34d399"/>
+                      <stop offset="65%" stop-color="#facc15"/>
+                      <stop offset="100%" stop-color="#ef4444"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="gauge-track" d="M 43 152 A 96 96 0 1 1 217 152"/>
+                  <path class="gauge-redline" id="rpm-redline-arc" d="M 217 152 A 96 96 0 0 1 217 152"/>
+                  <path class="gauge-progress" id="rpm-arc" stroke="url(#rpmGrad)" d="M 43 152 A 96 96 0 1 1 217 152"/>
+                  <g id="rpm-ticks"></g>
+                  <g class="gauge-needle-group" id="rpm-needle">
+                    <line x1="130" y1="112" x2="130" y2="34" class="gauge-needle gauge-needle-accent"/>
+                    <circle cx="130" cy="112" r="7" class="gauge-hub"/>
+                  </g>
+                  <text x="130" y="148" class="gauge-value" id="rpm-value">—</text>
+                  <text x="130" y="170" class="gauge-unit" id="rpm-gauge-unit">RPM</text>
+                </svg>
+              </div>
+              <div class="gauge-footer">
+                <span>Max: <strong id="rpm-max-mini">—</strong></span>
+                <span>Avg: <strong id="rpm-avg-mini">—</strong></span>
+              </div>
+            </article>
+
+            <!-- Operating Status & Quick Vehicle Picker -->
+            <article class="card status-summary-card">
+              <div class="card-header">
+                <h2>Vehicle &amp; Status</h2>
+                <span class="sev-badge info" id="overview-severity-badge">Standby</span>
+              </div>
+              <div class="operating-status-main" id="overview-op-status">No vehicle connected</div>
+              <p class="muted" id="overview-op-detail">Connect an authorized provider or start simulation mode to view readings.</p>
+
+              <div class="quick-pickers">
+                <div class="quick-scenario-box">
+                  <label for="vehicle-select-quick">Simulated Vehicle Profile</label>
+                  <select id="vehicle-select-quick" class="select-control" aria-label="Choose simulated vehicle"></select>
+                </div>
+                <div class="quick-scenario-box">
+                  <label for="scenario-select-quick">Simulation Scenario</label>
+                  <select id="scenario-select-quick" class="select-control" aria-label="Choose simulation scenario"></select>
+                </div>
+              </div>
+
+              <div class="mini-health-grid">
+                <div class="mini-stat">
+                  <span class="mini-label">Sensors Online</span>
+                  <strong id="overview-sensors-online">0 / 0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-label">Active DTCs</span>
+                  <strong id="overview-dtc-count">0</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-label">Session Time</span>
+                  <strong id="overview-session-time">00:00</strong>
+                </div>
+                <div class="mini-stat">
+                  <span class="mini-label">Est. Distance</span>
+                  <strong id="overview-distance">—</strong>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Compact Active Vehicle Identity Bar -->
+          <article class="card vehicle-strip-card">
+            <div class="vehicle-strip-head">
+              <div>
+                <h2 id="strip-vehicle-name">No vehicle connected</h2>
+                <p class="muted" id="strip-vehicle-meta">VIN: Not available · Manufacturer: Unknown · Engine: Unknown</p>
+              </div>
+              <button class="btn btn-sm btn-secondary" type="button" data-jump-view="vehicle">View / Edit Profile</button>
+            </div>
+          </article>
+
+          <!-- Metric Cards Grid -->
+          <div class="section-title-row">
+            <h2>Live Vehicle Readings</h2>
+            <span class="muted">Unavailable or unsupported sensors are explicitly labeled</span>
+          </div>
+          <div class="metrics-grid" id="metrics-grid"></div>
+
+          <!-- Compact Overview Chart & Top Insight -->
+          <div class="overview-bottom-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2>Speed &amp; RPM Trend</h2>
+                  <p class="muted">Rolling 60-second preview</p>
+                </div>
+                <button class="btn btn-sm btn-secondary" type="button" data-jump-view="charts">Open All Graphs</button>
+              </div>
+              <div class="chart-box chart-box-compact">
+                <canvas id="chart-overview" aria-label="Speed and RPM preview chart"></canvas>
+              </div>
+            </article>
+
+            <article class="card insights-preview-card">
+              <div class="card-header">
+                <div>
+                  <h2>Local Insights</h2>
+                  <p class="muted">Deterministic rules · On-device</p>
+                </div>
+                <button class="btn btn-sm btn-secondary" type="button" data-jump-view="insights">View All</button>
+              </div>
+              <div id="overview-insights-list" class="insights-list compact"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== VEHICLE PROFILE VIEW ==================== -->
+        <section class="view" id="view-vehicle" data-view-panel="vehicle">
+          <div class="controls-grid">
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2 id="profile-display-name">No vehicle connected</h2>
+                  <p class="muted" id="profile-capability-note">Connect a vehicle data provider or select a simulated vehicle profile.</p>
+                </div>
+                <span class="pill pill-source" id="profile-source-badge">STANDBY</span>
+              </div>
+              <div class="identity-grid" id="vehicle-identity-grid"></div>
+              <p class="disclaimer" id="profile-disclaimer">
+                Missing identification fields are displayed as “Unknown” or “Not available” and are never guessed.
+                Optional user-provided details are stored in memory only and cleared when the server stops.
+              </p>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <div>
+                  <h2>Optional User-Provided Details</h2>
+                  <p class="muted">Fills only missing fields · Clearly labeled as User-provided · Never saved to disk</p>
+                </div>
+              </div>
+              <form id="manual-vehicle-form" class="manual-form">
+                <div class="form-grid">
+                  <label class="form-field">
+                    <span>VIN (optional)</span>
+                    <input type="text" id="input-vin" maxlength="32" placeholder="Not available">
+                  </label>
+                  <label class="form-field">
+                    <span>Manufacturer (optional)</span>
+                    <input type="text" id="input-manufacturer" maxlength="64" placeholder="e.g. Hyundai, Toyota, Ford">
+                  </label>
+                  <label class="form-field">
+                    <span>Model (optional)</span>
+                    <input type="text" id="input-model" maxlength="64" placeholder="e.g. i20, Corolla, Focus">
+                  </label>
+                  <label class="form-field">
+                    <span>Year (optional)</span>
+                    <input type="text" id="input-year" maxlength="12" placeholder="e.g. 2023">
+                  </label>
+                  <label class="form-field">
+                    <span>Engine (optional)</span>
+                    <input type="text" id="input-engine" maxlength="80" placeholder="e.g. 1.5L Petrol">
+                  </label>
+                  <label class="form-field">
+                    <span>Variant (optional)</span>
+                    <input type="text" id="input-variant" maxlength="64" placeholder="e.g. SX, VX, Titanium">
+                  </label>
+                </div>
+                <label class="form-field">
+                  <span>Notes (optional)</span>
+                  <input type="text" id="input-notes" maxlength="240" placeholder="Personal note (in-memory only)">
+                </label>
+                <div class="control-buttons-row">
+                  <button class="btn btn-primary" type="submit">Apply User-Provided Details</button>
+                  <button class="btn btn-secondary" id="clear-manual-btn" type="button">Clear Manual Details</button>
+                </div>
+                <p class="muted footnote" id="manual-form-status"></p>
+              </form>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Select Simulated Vehicle (Auto-Resets Session)</h2>
+              <span class="muted">All readings adapt to the selected vehicle's reported capabilities</span>
+            </div>
+            <div class="vehicle-cards-grid" id="vehicle-cards-grid-profile"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Provider-Reported Sensor Capabilities</h2>
+              <span class="meta-chip" id="capability-count-chip">0 / 11 supported</span>
+            </div>
+            <div class="capability-chips" id="capability-chips"></div>
+          </article>
+        </section>
+
+        <!-- ==================== GRAPHS VIEW ==================== -->
+        <section class="view" id="view-charts" data-view-panel="charts">
+          <div class="card toolbar-card">
+            <div class="toolbar-group">
+              <span class="toolbar-label">Time Window</span>
+              <div class="segmented" role="group" aria-label="Chart time window">
+                <button class="seg-btn" data-window="30" type="button">30s</button>
+                <button class="seg-btn active" data-window="60" type="button">1m</button>
+                <button class="seg-btn" data-window="300" type="button">5m</button>
+              </div>
+            </div>
+            <div class="toolbar-group">
+              <button class="btn btn-primary" id="charts-pause-btn" type="button">Pause Charts</button>
+              <span class="meta-chip" id="buffer-chip">Buffer: 0 / 360</span>
+              <span class="meta-chip" id="chart-engine-chip">Renderer: Chart.js</span>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <article class="card chart-card">
+              <div class="card-header">
+                <h2>Vehicle Speed (km/h)</h2>
+                <span class="muted" id="latest-chart-speed">—</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-speed"></canvas></div>
+            </article>
+            <article class="card chart-card">
+              <div class="card-header">
+                <h2>Engine RPM</h2>
+                <span class="muted" id="latest-chart-rpm">—</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-rpm"></canvas></div>
+            </article>
+            <article class="card chart-card">
+              <div class="card-header">
+                <h2>Coolant Temperature (°C)</h2>
+                <span class="muted" id="latest-chart-coolant">—</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-coolant"></canvas></div>
+            </article>
+            <article class="card chart-card">
+              <div class="card-header">
+                <h2>Engine Load (%)</h2>
+                <span class="muted" id="latest-chart-load">—</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-load"></canvas></div>
+            </article>
+            <article class="card chart-card chart-card-wide">
+              <div class="card-header">
+                <h2>Estimated Fuel Consumption (L/100 km)</h2>
+                <span class="muted" id="latest-chart-fuel">—</span>
+              </div>
+              <div class="chart-box"><canvas id="chart-fuel"></canvas></div>
+              <p class="muted footnote">Gaps appear where L/100 km is undefined or unsupported by the active vehicle data provider. Automatic scaling enabled.</p>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== VEHICLE HEALTH VIEW ==================== -->
+        <section class="view" id="view-health" data-view-panel="health">
+          <div class="health-top-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Current Operating Status</h2>
+                <span class="sev-badge info" id="health-severity-badge">Standby</span>
+              </div>
+              <div class="operating-status-main" id="health-op-status">No vehicle connected</div>
+              <p class="muted" id="health-op-detail">—</p>
+              <div class="attention-box hidden" id="attention-box">
+                <h3>Attention Indicators (Sustained Readings)</h3>
+                <ul id="attention-list"></ul>
+              </div>
+              <p class="disclaimer" id="health-disclaimer"></p>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Temperature Trends</h2>
+                <span class="muted">Recent rolling window</span>
+              </div>
+              <div id="temp-trends-list" class="trends-grid"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Provisional Threshold Checks</h2>
+              <span class="muted">Multi-sample confirmation avoids single-reading false alarms</span>
+            </div>
+            <div class="thresholds-grid" id="thresholds-grid"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Diagnostic Trouble Codes (Read-Only)</h2>
+              <span class="muted" id="dtc-summary-chip">None reported</span>
+            </div>
+            <div id="dtc-list" class="dtc-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Reading Quality &amp; Sensor Availability</h2>
+              <span class="meta-chip" id="availability-ratio-chip">0 / 0 supported</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Sensor</th>
+                    <th>Current Value</th>
+                    <th>Status</th>
+                    <th>Quality</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="sensor-table-body"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+
+        <!-- ==================== SESSION STATS VIEW ==================== -->
+        <section class="view" id="view-session" data-view-panel="session">
+          <div class="card toolbar-card">
+            <div>
+              <h2>Current Session Statistics</h2>
+              <p class="muted" id="session-vehicle-subtitle">Vehicle: No vehicle connected · Resets automatically when switching vehicles.</p>
+            </div>
+            <button class="btn btn-secondary" id="session-reset-btn" type="button">Reset Session</button>
+          </div>
+
+          <div class="stats-grid" id="session-stats-grid"></div>
+
+          <div class="overview-bottom-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Time Spent in RPM Ranges</h2>
+                <span class="muted">Provisional generic bands</span>
+              </div>
+              <div id="rpm-bands-list" class="bands-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Data Integrity &amp; Estimates</h2>
+                <span class="muted">Gap-aware session accounting</span>
+              </div>
+              <div id="session-notes-panel" class="notes-panel"></div>
+            </article>
+          </div>
+        </section>
+
+        <!-- ==================== AI INSIGHTS VIEW ==================== -->
+        <section class="view" id="view-insights" data-view-panel="insights">
+          <article class="card">
+            <div class="card-header">
+              <div>
+                <h2>Local Vehicle Insights</h2>
+                <p class="muted">Rule-based plain-language summaries generated locally in Python.</p>
+              </div>
+              <span class="pill pill-safe">External AI: Disabled</span>
+            </div>
+            <div id="full-insights-list" class="insights-list"></div>
+          </article>
+
+          <article class="card privacy-card">
+            <h3>Optional AI Explanation Module</h3>
+            <p class="muted">
+              A separate pluggable interface (<code>OptionalAIExplainer</code> in <code>backend/insights.py</code>)
+              is reserved for future use. It is disabled by default, requires zero paid API keys, and enforces an
+              explicit user-consent gate before any vehicle data could ever leave your laptop.
+            </p>
+          </article>
+        </section>
+
+        <!-- ==================== CONTROLS & SOURCE VIEW ==================== -->
+        <section class="view" id="view-controls" data-view-panel="controls">
+          <div class="controls-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Connection Controls</h2>
+                <span class="pill pill-readonly">Read-Only Mode</span>
+              </div>
+              <p class="muted">
+                This dashboard never modifies vehicle settings, clears fault codes, or controls vehicle components.
+              </p>
+              <div class="control-buttons-row">
+                <button class="btn btn-primary btn-lg" id="ctrl-start-btn" type="button">Start Simulation</button>
+                <button class="btn btn-danger-outline btn-lg" id="ctrl-stop-btn" type="button">Disconnect</button>
+                <button class="btn btn-secondary btn-lg" id="ctrl-reset-btn" type="button">Reset Session</button>
+              </div>
+              <div class="connection-details" id="connection-details"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Simulated Vehicle Profiles</h2>
+                <span class="muted">Multi-brand test fleet</span>
+              </div>
+              <div class="vehicle-cards-grid" id="vehicle-cards-grid-controls"></div>
+            </article>
+          </div>
+
+          <article class="card">
+            <div class="card-header">
+              <h2>Simulation Scenarios</h2>
+              <span class="muted">Adapts to active vehicle capabilities</span>
+            </div>
+            <div class="scenario-buttons-grid" id="scenario-buttons-grid"></div>
+          </article>
+
+          <div class="controls-grid">
+            <article class="card">
+              <div class="card-header">
+                <h2>Import Sample Readings (In-Memory)</h2>
+                <span class="muted">Never saved to disk</span>
+              </div>
+              <p class="muted">
+                Upload a JSON file containing either an array of frames or <code>{ "vehicle": {...}, "frames": [...] }</code>.
+              </p>
+              <div class="import-actions">
+                <label class="btn btn-secondary btn-lg file-btn">
+                  Choose JSON File
+                  <input type="file" id="import-file-input" accept=".json,application/json" hidden>
+                </label>
+                <button class="btn btn-secondary btn-lg" id="load-demo-import-btn" type="button">
+                  Test Sample Import
+                </button>
+              </div>
+              <p class="muted" id="import-status-msg"></p>
+            </article>
+
+            <article class="card">
+              <div class="card-header">
+                <h2>Laptop &amp; iPad Safari Access</h2>
+                <span class="muted">Trusted Wi-Fi LAN</span>
+              </div>
+              <p class="muted">
+                Run <code>.\start-windows.ps1 -Lan</code> on your Windows laptop to host the dashboard on your
+                trusted local Wi-Fi network, then open the printed <code>http://&lt;laptop-ip&gt;:8000</code> URL in iPad Safari.
+              </p>
+              <p class="muted footnote">
+                Future authorized vehicle data providers plug into <code>backend/providers/base.py</code> by implementing
+                the read-only <code>VehicleDataProvider</code> interface.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Bottom Touch Navigation (iPad Portrait & Small Screens) -->
+    <nav class="bottom-nav" aria-label="Compact navigation">
+      <button class="bottom-nav-btn active" data-view="overview" type="button"><span>◉</span><small>Live</small></button>
+      <button class="bottom-nav-btn" data-view="vehicle" type="button"><span>▣</span><small>Vehicle</small></button>
+      <button class="bottom-nav-btn" data-view="charts" type="button"><span>∿</span><small>Graphs</small></button>
+      <button class="bottom-nav-btn" data-view="health" type="button"><span>♥</span><small>Health</small></button>
+      <button class="bottom-nav-btn" data-view="session" type="button"><span>◷</span><small>Stats</small></button>
+      <button class="bottom-nav-btn" data-view="insights" type="button"><span>✦</span><small>Insights</small></button>
+      <button class="bottom-nav-btn" data-view="controls" type="button"><span>⚙</span><small>Source</small></button>
+    </nav>
+  </div>
+
+  <script src="/static/vendor/chart.umd.min.js" onerror="window.__chartJsLoadFailed = true;"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
